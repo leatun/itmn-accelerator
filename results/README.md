@@ -1,6 +1,8 @@
 # Results
 
 Clock 250 MHz (4.0 ns), Kria KV260 (xck26-sfvc784-2LV-c), Vivado 2022.1, out of context, post-route.
+The Vivado timing, utilization and power reports are in `route_kv260/itmn_e2e/` and `route_kv260/mamba_only/`.
+Comparison with other designs: [`comparison.md`](comparison.md).
 
 ## itmn_e2e: full ITMN, one ECG (12 leads x 1000 samples) to 5 logits
 

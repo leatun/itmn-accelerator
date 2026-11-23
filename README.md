@@ -4,6 +4,19 @@ Verilog accelerator for ITMN, an ECG classifier (encoder, 5 ITM blocks of Incept
 pooling, FC head) trained on PTB-XL (5 super-diagnostic classes), in Q4.11 fixed point. Target: Kria KV260
 (xck26-sfvc784-2LV-c) at 250 MHz. Simulation is bit-exact with the integer model of the trained network.
 
+| `itmn_e2e` | |
+|---|---|
+| Task | PTB-XL, 5 super-diagnostic classes (NORM, MI, STTC, CD, HYP), multi-label, 12 leads x 1,000 samples |
+| Model | encoder, 5 ITM blocks (Inception and Mamba1), GAP, FC; 429,125 parameters |
+| Accuracy, test fold (2,158 records) | macro AUC 0.909 with the integer model the RTL implements (float model 0.926) |
+| Latency per record | 8,516,011 cycles = **34.06 ms** at 250 MHz (compute only) |
+| Work per record | about 239 M MAC = 0.478 GOP, **14.0 GOP/s** (estimated count, see `results/comparison.md`) |
+| Resources (post-route, out of context) | 49,287 LUT, 34,333 FF, 114 BRAM, 32 URAM, **76 DSP**, WNS +0.036 ns |
+| Power (Vivado estimate) | 1.60 W, 54.6 mJ per record, 8.8 GOP/s/W |
+
+Comparison with other Mamba accelerators, FPGA ECG classifiers and the same model on CPU / GPU:
+[`results/comparison.md`](results/comparison.md) (other designs' figures from their papers).
+
 | Folder | What it is |
 |---|---|
 | `itmn_e2e/` | the full network on chip: raw 12-lead ECG in, 5 class logits out |
@@ -12,7 +25,8 @@ pooling, FC head) trained on PTB-XL (5 super-diagnostic classes), in Q4.11 fixed
 | `common/` | modules shared by both designs: PE array, memories, activation tables |
 | `goldens/itmn/` | weights, inputs and expected values of every stage, from the trained checkpoint |
 | `ref/itmn_e2e_ref.py` | integer reference of the network outside the Mamba mixer; checks every golden link |
-| `results/` | measured cycles and post-route resources |
+| `results/` | measured cycles, post-route resources and reports (`route_kv260/`), comparison with other designs |
+| `docs/` | block diagrams of `itmn_e2e`: datapath, PE, PE cluster, memory system |
 
 ## Architecture in one paragraph
 
@@ -24,6 +38,14 @@ barrier after each stage. The host loads weights and input through a 256-bit DMA
 `itmn_e2e` runs per block an Inception phase (encoder on block 0, P1, maxpool3, bottleneck, branches k1/k9/k19/k39)
 and a Mamba phase (RMSNorm, in_proj, conv, SiLU, x_proj, dt_proj, selective scan, gate, out_proj) with the block
 output, MaxPool and GAP folded into the out_proj writeback, and the FC head after block 4.
+
+Block diagrams of `itmn_e2e` (`docs/`, drawn from the RTL):
+
+![Datapath](docs/datapath.svg)
+
+| [PE lane](docs/pe.svg) | [PE cluster](docs/cluster.svg) | [Memory system](docs/memory.svg) |
+|---|---|---|
+| ![PE](docs/pe.svg) | ![Cluster](docs/cluster.svg) | ![Memory](docs/memory.svg) |
 
 ## Tools
 

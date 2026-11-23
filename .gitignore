@@ -20,3 +20,5 @@ mamba_only/bench/results.csv
 __pycache__/
 *.log
 iter_*_CongestedCLBsAndNets.txt
+# TikZ build output (docs/*.svg and *.png are the published figures)
+docs/src/*.pdf
