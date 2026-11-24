@@ -2,113 +2,95 @@
 % itmn_e2e/src/Mamba_Cluster.v).
 \documentclass[tikz,border=4pt]{standalone}
 \input{figstyle}
-\tikzset{tag/.style={tlbl, draw=inkB!60, rounded corners=1pt, inner sep=1.5pt, fill=fillA}}
 \begin{document}
 \begin{tikzpicture}[x=1cm,y=1cm]
-  % ================================================================ operand registers (set by the FSM)
-  \node[ctl, minimum width=6.4cm, minimum height=0.6cm] (opr) at (3.8,13.7) {operand registers cl\_in\_* (FSM)};
-  \node[tlbl, anchor=south, align=left] at (3.8,14.05) {%
-    MAC: $W_1, W_2$ = weight RAM (two ports), $H, X$ = two input words; \ ADD: $W_1$ = out\_vec, $H$ = bias\\
-    scan, per channel: MUL2 $(dt \cdot A,\ dt \cdot B)$, MUL2 $(dA \cdot h,\ dB \cdot u)$, MUL2 $(h_\mathrm{new} \cdot C,\ D \cdot u)$\\
-    gate (M7): MUL $y_\mathrm{ssm} \cdot \mathrm{SiLU}(z)$};
+  % ================================================================ operand registers
+  \node[ctl, minimum width=6.6cm, minimum height=0.55cm] (opr) at (3.9,14.6) {operand registers (FSM)};
+  \foreach \n/\x in {in\_W1/5.0, in\_W2/6.0, in\_X/7.0} {
+    \draw[arr] (\x,14.32) -- (\x,8.97);
+    \node[tlbl, anchor=west] at (\x+0.04,13.95) {\n};}
+  \draw[arr] (4.0,14.32) -- (4.0,10.29);
+  \node[tlbl, anchor=east] at (3.96,13.95) {in\_H\_ext};
+  \draw[carr] (0.9,14.32) -- (0.9,8.5) -- (1.53,8.5);
+  \node[clbl, anchor=east] at (0.85,13.95) {op\_mode};
+  \draw[carr] (1.3,14.32) -- (1.3,10.1) -- (3.3,10.1);
+  \node[clbl, anchor=south] at (2.05,10.12) {h\_from\_rf};
+  \draw[carr] (2.5,14.32) -- (2.5,12.9);
+  \node[clbl, anchor=west] at (2.55,13.6) {addr, we};
 
   % ================================================================ M_Cluster
-  \node[mem, minimum width=1.6cm, minimum height=1.05cm] (hrf) at (1.75,11.3) {H\_RegFile\\URAM\\256 $\times$ 256 bit};
-  \draw[carr] (1.75,13.4) -- (hrf.north) node[clbl, pos=0.8, right] {addr, wr\_en};
-  \node[plain, minimum width=1.3cm] (hrr) at (1.75,9.95) {h\_rd\_data\_r};
+  \node[mem, minimum width=1.6cm, minimum height=0.95cm] (hrf) at (2.5,12.3) {H\_RegFile\\URAM\\256 $\times$ 256b};
+  \node[plain, minimum width=1.3cm] (hrr) at (2.5,11.1) {h\_rd\_data\_r};
   \draw[arr] (hrf.south) -- (hrr.north);
-  \node[mux, minimum width=1.0cm] (hmx) at (3.0,9.1) {};
-  \draw[arr] (hrr.south) -- (1.75,9.5) -| (2.75,9.27);
-  \draw[arr] (3.25,13.4) -- (3.25,9.27);
-  \node[tlbl, anchor=east] at (3.22,13.1) {in\_H\_ext};
-  \draw[carr] (0.55,9.1) -- (hmx.west) node[clbl, pos=0.6, above] {h\_from\_rf};
-  \draw[arr] (hmx.south) -- (3.0,8.2);
-  \foreach \n/\x in {in\_W1/4.2, in\_W2/5.3, in\_X/6.4} {
-    \draw[arr] (\x,13.4) -- (\x,8.2);
-    \node[tlbl, anchor=west] at (\x+0.03,13.1) {\n};}
-  \draw[carr] (0.55,13.4) -- (0.55,7.6) -- (0.85,7.6);
-  \node[clbl, anchor=east, align=right] at (0.5,13.1) {op\_mode\\clear\_acc};
-  \foreach \n/\x in {PE 0/1.5, PE 1/2.75, PE 2/4.0, PE 15/6.3} {\node[pe, minimum width=1.0cm, minimum height=0.75cm] at (\x,7.6) {\n};}
-  \node[lbl] at (5.15,7.6) {$\cdots$};
-  \node[grp, fit={(0.95,8.1) (6.85,7.1)}, inner sep=3pt] (pea) {};
-  \node[dgrp, fit={(0.3,12.45) (7.15,6.55)}] (mcl) {};
-  \node[lbl] at (4.35,6.8) {\textbf{M\_Cluster}};
+  \node[mux, minimum width=1.0cm] (hmx) at (3.75,10.1) {};
+  \draw[arr] (hrr.south) -- (2.5,10.5) -- (3.5,10.5) -- (3.5,10.29);
+  \draw[arr] (hmx.south) -- (3.75,8.97);
+  \foreach \n/\x in {PE 0/2.1, PE 1/3.3, PE 2/4.5, PE 15/6.6} {\node[pe, minimum width=0.95cm, minimum height=0.7cm] at (\x,8.5) {\n};}
+  \node[lbl] at (5.55,8.5) {$\cdots$};
+  \node[grp, fit={(1.62,8.85) (7.08,8.15)}, inner sep=3pt] (pea) {};
+  \node[dgrp, fit={(0.6,13.2) (7.5,7.68)}] (mcl) {};
+  \node[lbl, anchor=south] at (4.95,7.57) {\textbf{M\_Cluster}};
 
-  % ================================================================ PE outputs
-  \draw[arr] (1.6,7.1) -- (1.6,4.75) -- ($(1.6,4.75)+(0.44,0)$);
-  \draw[arr] (2.9,7.1) -- (2.9,4.75) -- ($(2.9,4.75)+(-0.44,0)$);
-  \node[tlbl, anchor=east] at (1.55,6.25) {out\_vec};
-  \node[tlbl, anchor=west] at (2.95,6.25) {out\_vec2};
-  \node[tlbl, anchor=west] at (5.85,6.25) {acc\_raw\_vec};
-  \bw{5.8,5.85}{640}
-  % h_new = sat(dA h + dB u)
-  \node[opc] (hadd) at (2.25,4.75) {$+$};
-  \node[tlbl, anchor=west, align=left] at (2.5,4.42) {lane-wise\\sat16};
-  \node[plain, minimum width=1.2cm] (hnr) at (2.25,3.45) {h\_wr\_data\_ext\_r};
+  % ================================================================ PE outputs: h_new, Reduce16Wide
+  \draw[arr] (2.1,8.05) -- (2.1,6.4) -- (2.49,6.4);
+  \draw[arr] (3.3,8.05) -- (3.3,6.4) -- (2.91,6.4);
+  \node[tlbl, anchor=east] at (2.05,7.2) {out\_vec};
+  \node[tlbl, anchor=west] at (3.35,7.2) {out\_vec2};
+  \node[opc] (hadd) at (2.7,6.4) {$+$};
+  \node[tlbl, anchor=west] at (2.95,6.05) {sat16};
+  \node[plain, minimum width=1.2cm] (hnr) at (2.7,5.45) {h\_wr\_data\_ext\_r};
   \draw[arr] (hadd.south) -- (hnr.north);
-  \draw[arr] (hnr.south) -- (2.25,2.45) -- (0.0,2.45) -- (0.0,11.3) -- (hrf.west);
-  \node[tlbl, anchor=south, rotate=90] at (0.0,7.0) {$h_\mathrm{new}$, written back};
-  \node[tlbl, anchor=north, align=center] at (2.25,2.4) {$h_\mathrm{new}$ is also $W_1$\\of the $h \cdot C$ MUL2};
-  \fill[inkB] (2.25,2.45) circle (0.035);
-  % Reduce16Wide
-  \node[plain, minimum width=1.6cm] (rw) at (5.8,4.15) {Reduce16Wide\\16 $\times$ 40 $\to$ 45 bit};
-  \draw[arr] (5.8,7.1) -- (rw.north);
-  \draw[arr] (rw.west) -- (3.9,4.15) -- (3.9,3.3) node[tlbl, anchor=north] {$\Sigma x^2 \to$ RN};
+  \draw[arr] (hnr.south) -- (2.7,4.7) -- (0.3,4.7) -- (0.3,12.3) -- (hrf.west);
+  \node[tlbl, anchor=east] at (0.25,8.5) {$h_\mathrm{new}$};
+  \draw[arr] (6.6,8.05) -- (6.6,6.65) -- (5.0,6.65) -- (5.0,6.2);
+  \node[tlbl, anchor=east] at (6.55,7.2) {acc\_raw\_vec};
+  \bw{6.6,6.95}{640}
+  \node[plain] (rw) at (5.0,5.85) {Reduce16Wide\\16 $\times$ 40 $\to$ 45b};
+  \draw[arr] (rw.south) -- (5.0,5.05) node[tlbl, anchor=north] {$\Sigma x^2 \to$ RN};
 
-  % ================================================================ y chain (scan output)
-  \node[plain, minimum width=1.3cm] (ysh) at (8.6,4.15) {$\gg 11$, sat16};
+  % ================================================================ scan output
+  \node[plain, minimum width=1.3cm] (ysh) at (9.6,5.85) {$\gg 11$, sat16};
   \draw[arr] (rw.east) -- (ysh.west);
-  \node[tlbl, anchor=south] at (7.3,4.15) {$C \cdot h$};
-  \node[plain, minimum width=1.6cm] (yac) at (10.65,4.15) {sum over state\\words (24 bit)};
+  \node[tlbl, anchor=south] at (7.9,5.9) {$\Sigma\, C h$};
+  \node[row, minimum width=1.6cm] (yac) at (12.0,5.85) {$\Sigma$ state words, 24b};
   \draw[arr] (ysh.east) -- (yac.west);
-  \node[opc] (ydu) at (12.35,4.15) {$+$};
+  \node[opc] (ydu) at (13.8,5.85) {$+$};
   \draw[arr] (yac.east) -- (ydu.west);
-  \node[tag, anchor=south] (du) at (12.35,4.9) {$D u$: out\_vec2, lane 0};
+  \node[tlbl, anchor=south] (du) at (13.8,6.45) {$D u$};
   \draw[arr] (du.south) -- (ydu.north);
-  \node[tlbl, anchor=north] at (12.35,3.9) {sat16};
-  \node[row, minimum width=1.7cm] (yss) at (14.3,4.15) {$y_\mathrm{ssm}$ word\\lane $c$ of the group};
+  \node[row, minimum width=1.4cm] (yss) at (15.45,5.85) {$y_\mathrm{ssm}$, lane $c$};
   \draw[arr] (ydu.east) -- (yss.west);
-  \draw[arr] (yss.east) -- (16.4,4.15) node[tlbl, anchor=west, align=left] {$W_1$ of the\\M7 gate};
-  \node[tlbl, anchor=north, align=center] at (10.65,3.55) {one state word per channel in ITMN\\($d_\mathrm{state} = 16$ = the 16 lanes)};
-  \node[grp, fit={(7.7,5.45) (16.25,3.0)}] (ych) {};
-  \node[lbl, anchor=north east] at (ych.north east) {\textbf{scan output}};
+  \draw[arr] (yss.south) -- (15.45,4.95) node[tlbl, anchor=north] {M7 gate};
+  \node[grp, fit={(8.6,6.85) (16.65,5.3)}] (ych) {};
+  \node[lbl, anchor=north west] at ($(ych.north west)+(0.08,-0.06)$) {\textbf{scan output}};
 
   % ================================================================ LUT_Bank
-  \node[plain, minimum width=3.4cm, minimum height=1.3cm, align=center] (lut) at (11.0,10.9) {\textbf{LUT\_Bank}\\16 lanes each of exp, softplus, SiLU\\RMSNorm rsqrt ROM};
-  \foreach \x in {9.9, 12.1} {\draw[arr] (\x,12.15) -- (\x,11.55);}
-  \draw[arr] (11.0,12.6) -- (11.0,11.55);
-  \node[tag, anchor=south east] at (10.15,12.15) {exp: out\_vec ($dt\cdot A$)};
-  \node[tag, anchor=south] at (11.25,12.6) {softplus: out\_vec};
-  \node[tag, anchor=south west] at (11.85,12.15) {SiLU: m\_rd\_data ($x$, $z$)};
-  \draw[arr] (11.0,12.6) -- (11.0,12.15);
-  \draw[arr] ($(lut.east)+(0,0.35)$) -- (13.6,11.25) node[tlbl, anchor=west] {$dA \to W_1$ (scan)};
-  \draw[arr] (lut.east) -- (13.6,10.9) node[tlbl, anchor=west] {$\Delta$ (M5) $\to$ main RAM};
-  \draw[arr] ($(lut.east)+(0,-0.35)$) -- (13.6,10.55) node[tlbl, anchor=west] {SiLU: M3 $\to$ main RAM, M7 $\to H$};
-  \draw[arr] (lut.south) -- (11.0,9.75) node[tlbl, anchor=north] {rsqrt $\to$ RN scale};
+  \foreach \n/\i/\o/\x in {exp/{out\_vec ($dt{\cdot}A$)}/{$dA \to W_1$}/11.45, softplus/out\_vec/{$\Delta$}/12.98,
+                           SiLU/m\_rd\_data/{SiLU}/14.5, rsqrt/{$\Sigma x^2$}/{RN scale}/16.0} {
+    \node[plain, minimum width=1.25cm, minimum height=0.5cm] (l\n) at (\x,13.3) {\n};
+    \draw[arr] (\x,14.3) -- (l\n.north);
+    \node[tlbl, anchor=south] at (\x,14.33) {\i};
+    \draw[arr] (l\n.south) -- (\x,12.4);
+    \node[tlbl, anchor=north] at (\x,12.36) {\o};}
+  \node[grp, fit={(8.6,14.0) (16.65,12.65)}] (lutg) {};
+  \node[lbl, anchor=west] at (8.7,13.3) {\textbf{LUT\_Bank}};
 
   % ================================================================ write-back
-  \node[plain, minimum width=2.6cm] (fin) at (9.4,7.4) {FIN / GAP unit\\$\mathrm{relu}(\mathrm{bn}(inc)) + \mathrm{relu}(m)$\\MaxPool, GAP, FC};
-  \node[plain, align=left] (wsel) at (13.35,7.4) {%
-    \textbf{m\_wr\_data} select:\\
-    out\_vec (MAC, ADD, M7)\\
-    $\mathrm{sat}$(out\_vec + bias)\\
-    SiLU (M3), softplus (M5)\\
-    FIN, MaxPool, GAP words};
-  \draw[arr] (fin.east) -- (wsel.west |- fin.east);
-  \node[tag, anchor=south] (fo) at (9.4,8.55) {out\_vec (M8), m\_rd\_data};
-  \draw[arr] (fo.south) -- (fin.north);
-  \draw[arr] (wsel.east) -- (16.4,7.4) node[tlbl, anchor=west, align=left] {main RAM\\write};
+  \node[plain, minimum width=2.2cm] (fin) at (10.1,9.6) {FIN, MaxPool\\GAP, FC};
+  \draw[arr] (10.1,10.72) -- (fin.north);
+  \node[tlbl, anchor=south] at (10.1,10.76) {out\_vec, m\_rd\_data};
+  \node[mux, minimum width=4.4cm, minimum height=0.5cm] (wmx) at (13.5,8.5) {};
+  \foreach \n/\x in {out\_vec/11.95, $+$bias/12.85, SiLU/13.6, softplus/14.4, FIN/15.2} {\node[tlbl] at (\x,8.53) {\n};}
+  \draw[arr] (fin.east) -- (15.2,9.6) -- (15.2,8.75);
+  \draw[arr] (wmx.south) -- (13.5,7.65) node[tlbl, anchor=north] {m\_wr\_data $\to$ main RAM};
+  \node[grp, fit={(8.6,11.2) (16.65,7.25)}] (wbg) {};
+  \node[lbl, anchor=north east] at ($(wbg.north east)+(-0.08,-0.06)$) {\textbf{write-back}};
 
-  % ================================================================ notes
-  \node[tlbl, anchor=north west, align=left, text width=16cm] at (-0.1,1.4) {%
-    \textbf{Scan (M6), per channel $c$:} the 16 lanes hold the channel's 16 states. MUL2 forms $dt \cdot A$ and
-    $dt \cdot B$; exp gives $dA$; MUL2 forms $dA \cdot h$ (h from H\_RegFile) and $dB \cdot u$; their saturated sum
-    $h_\mathrm{new}$ is written back and multiplied by $C$ in a third MUL2 together with $D \cdot u$. Reduce16Wide sums
-    $C \cdot h_\mathrm{new}$ over the lanes; after the shift, $D u$ is added and the result lands in lane $c$ of the
-    $y_\mathrm{ssm}$ word. The next channel's $dt \cdot A$, $dt \cdot B$ issue in a free slot of the current channel.\\[2pt]
-    \textbf{MAC jobs} (in\_proj, x\_proj, dt\_proj, out\_proj, conv, Inception, FC) run on the PE lanes alone, MAC2 with
-    two weight words per cycle; out\_val is the shifted, saturated result. Operand and output buses are 16 lanes
-    $\times$ 16 bit. M\_Cluster can also write out\_vec straight into the state RAM (h\_wr\_from\_pe); the ITMN
-    schedule does not use that path.};
+  % ================================================================ key
+  \foreach \st/\t/\x in {pe/{PE lane, 2 DSP}/0.5, row/{adders, accumulators}/3.3, mem/memory/6.4, ctl/FSM/8.4, plain/{register, unit}/10.2} {
+    \node[\st, minimum width=0.4cm, minimum height=0.25cm] at (\x,3.7) {};
+    \node[tlbl, anchor=west] at (\x+0.3,3.7) {\t};}
+  \draw[carr] (12.8,3.7) -- (13.2,3.7);
+  \node[tlbl, anchor=west] at (13.3,3.7) {control};
 \end{tikzpicture}
 \end{document}

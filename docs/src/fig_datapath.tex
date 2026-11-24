@@ -5,31 +5,31 @@
          mm/.style={mem, minimum width=1.4cm, minimum height=0.85cm, font=\tiny, inner sep=1pt}}
 % \clusterbody{suffix}{outer column x}{inner column x}{centre x}
 \newcommand{\clusterbody}[4]{
-  \node[ctl, minimum width=2.8cm] (fsm#1) at (#3,10.4) {controller FSM\\stages, job table, addresses};
+  \node[ctl, minimum width=2.8cm] (fsm#1) at (#3,10.4) {controller FSM};
   \node[ctl, minimum width=2.6cm] (opr#1) at (#2,9.0) {operand registers};
-  \node[plain, minimum width=2.6cm] (lut#1) at (#3,9.0) {LUT\_Bank: SiLU, softplus,\\exp (16 lanes), rsqrt};
-  \node[pe, minimum width=2.6cm, minimum height=1.2cm] (mcl#1) at (#2,7.45) {M\_Cluster\\16 PE lanes, 32 DSP\\H\_RegFile, URAM};
-  \node[plain, minimum width=2.6cm] (red#1) at (#3,7.45) {Reduce16Wide\\$\Sigma C h$; RN $\Sigma x^2$};
-  \node[plain, minimum width=2.6cm] (hn#1) at (#2,5.8) {$h_\mathrm{new} = \mathrm{sat}(dA\,h + dB\,u)$\\$\to$ H\_RegFile};
-  \node[row, minimum width=2.6cm] (ys#1) at (#3,5.8) {$y_\mathrm{ssm} = \mathrm{sat}(y \gg 11) + D u$\\(lane $c$ of the group)};
-  \node[plain, minimum width=5.4cm] (wb#1) at (#4,4.35) {write-back: out\_vec (+ bias), SiLU, softplus,\\FIN (block output), MaxPool, GAP};
+  \node[plain, minimum width=2.6cm] (lut#1) at (#3,9.0) {LUT\_Bank\\nonlinear tables};
+  \node[pe, minimum width=2.6cm, minimum height=1.2cm] (mcl#1) at (#2,7.45) {M\_Cluster\\16 PE lanes, 32 DSP\\state RAM};
+  \node[plain, minimum width=2.6cm] (red#1) at (#3,7.45) {Reduce16Wide\\$\Sigma C h$, RN $\Sigma x^2$};
+  \node[plain, minimum width=2.6cm] (hn#1) at (#2,5.8) {$h_\mathrm{new}$\\$\to$ state RAM};
+  \node[row, minimum width=2.6cm] (ys#1) at (#3,5.8) {$y_\mathrm{ssm}$, $+ D u$};
+  \node[plain, minimum width=5.4cm] (wb#1) at (#4,4.35) {write-back, FIN, MaxPool, GAP};
   \draw[carr] (fsm#1) -| ($(opr#1.north)!0.45!(fsm#1.south |- opr#1.north)$);
   \draw[carr] (fsm#1) -- (lut#1);
   \draw[arr] (opr#1) -- (mcl#1);
   \draw[arr] (lut#1) -- (opr#1);
   \draw[arr] (mcl#1) -- (red#1);
-  \draw[arr] (mcl#1) -- (hn#1) node[tlbl, pos=0.5, right] {out, out2};
+  \draw[arr] (mcl#1) -- (hn#1) node[tlbl, pos=0.5, right=1pt] {out, out2};
   \draw[arr] (red#1) -- (ys#1);
-  \draw[arr] (ys#1) -- (ys#1 |- wb#1.north) node[tlbl, pos=0.5, right] {M7 gate on the PEs};
+  \draw[arr] (ys#1) -- (ys#1 |- wb#1.north) node[tlbl, pos=0.5, right=1pt] {M7 gate};
 }
 \begin{document}
 \begin{tikzpicture}[x=1cm,y=1cm]
   % ================================================================ host DMA
-  \node[plain, minimum width=3.2cm] (dma) at (9.0,15.3) {host DMA, 256 bit\\(only while idle)};
+  \node[plain, minimum width=2.4cm] (dma) at (9.0,15.3) {host DMA, 256b};
   \draw[dma] (dma.south) -- (9.0,14.75) -| (3.5,14.0);
   \draw[dma] (9.0,14.75) -| (14.5,14.0);
-  \node[tlbl, anchor=south] at (5.6,14.75) {targets 0, 3 (both) and 2};
-  \node[tlbl, anchor=south] at (12.4,14.75) {targets 0, 3 (both) and 4};
+  \node[tlbl, anchor=south] at (5.6,14.8) {targets 0, 2, 3};
+  \node[tlbl, anchor=south] at (12.4,14.8) {targets 0, 3, 4};
 
   % ================================================================ memories
   \foreach \s/\sg in {0/1, 1/-1} {
@@ -47,10 +47,10 @@
   % ================================================================ clusters
   \clusterbody{0}{1.75}{5.25}{3.5}
   \clusterbody{1}{16.25}{12.75}{14.5}
-  \node[dgrp, fit={(0.3,11.05) (6.75,3.55)}] (cl0) {};
-  \node[dgrp, fit={(11.25,11.05) (17.7,3.55)}] (cl1) {};
-  \node[lbl, anchor=north west, align=left] at (cl0.south west) {\textbf{Cluster 0} (Mamba\_Cluster): even 16-channel groups;\\Inception phase: $t = 0, 2, \ldots$};
-  \node[lbl, anchor=north east, align=right] at (cl1.south east) {\textbf{Cluster 1}: odd groups;\\Inception phase: $t = 1, 3, \ldots$};
+  \node[dgrp, fit={(-0.05,11.05) (6.75,3.55)}] (cl0) {};
+  \node[dgrp, fit={(11.25,11.05) (18.05,3.55)}] (cl1) {};
+  \node[lbl, anchor=north west] at ($(cl0.south west)+(0,-0.04)$) {\textbf{Cluster 0}: even groups, even $t$};
+  \node[lbl, anchor=north east] at ($(cl1.south east)+(0,-0.04)$) {\textbf{Cluster 1}: odd groups, odd $t$};
 
   % reads, addresses, own writes
   \foreach \s/\xo/\xa in {0/1.75/4.6, 1/16.25/13.4} {
@@ -58,12 +58,12 @@
     \draw[carr] (\xa,10.78) -- (\xa,12.93);}
   \draw[arr] (wb0.east) -- (7.25,4.35) -- (7.25,12.6) -- (4.75,12.6) -- (4.75,12.93);
   \draw[arr] (wb1.west) -- (10.75,4.35) -- (10.75,12.6) -- (13.25,12.6) -- (13.25,12.93);
-  \node[tlbl, anchor=west, align=left] at (1.8,12.15) {4 reads/cycle of 256 bit:\\main, weight $\times$ 2, const};
-  \node[tlbl, anchor=east, align=right] at (16.2,12.15) {4 reads/cycle of 256 bit:\\main, weight $\times$ 2, const};
-  \node[clbl, anchor=west] at (4.65,11.6) {addr.};
-  \node[clbl, anchor=east] at (13.35,11.6) {addr.};
-  \node[tlbl, anchor=south, rotate=90] at (7.25,7.0) {main-RAM write (own)};
-  \node[tlbl, anchor=north, rotate=90] at (10.75,7.0) {main-RAM write (own)};
+  \node[tlbl, anchor=west] at (1.85,12.3) {4 $\times$ 256b reads};
+  \node[tlbl, anchor=east] at (16.15,12.3) {4 $\times$ 256b reads};
+  \node[clbl, anchor=east] at (4.55,11.6) {addr};
+  \node[clbl, anchor=west] at (13.45,11.6) {addr};
+  \node[tlbl, anchor=north] at (6.0,12.55) {m\_wr};
+  \node[tlbl, anchor=north] at (12.0,12.55) {m\_wr};
   % PE results into the write-back
   \draw[arr] (mcl0.west) -- ++(-0.25,0) |- (wb0.west);
   \draw[arr] (mcl1.east) -- ++(0.25,0) |- (wb1.east);
@@ -76,26 +76,30 @@
   \draw[arr] (10.75,11.4) -- (d1.east);
   \draw[arr] (d1.west) -- (7.55,11.4) -- (7.55,13.4) -- (6.6,13.4);
   \fill[inkB] (7.25,12.2) circle (0.035) (10.75,11.4) circle (0.035);
-  \node[tlbl, align=center] at (9.0,12.7) {region: addr $< 32$ or $\geq 128$};
+  \node[tlbl, anchor=south] at (9.0,12.55) {addr $< 32$ or $\geq 128$};
 
   % ================================================================ barrier
-  \node[ctl, minimum width=2.0cm] (bar) at (9.0,10.4) {stage barrier};
-  \draw[carr] ($(fsm0.east)+(0,0.15)$) -- ($(bar.west)+(0,0.15)$) node[clbl, pos=0.5, above] {done};
+  \node[ctl, minimum width=2.0cm] (bar) at (9.0,10.4) {barrier};
+  \draw[carr] ($(fsm0.east)+(0,0.15)$) -- ($(bar.west)+(0,0.15)$);
+  \node[clbl, anchor=south] at (7.68,10.57) {done};
   \draw[carr] ($(bar.west)+(0,-0.15)$) -- ($(fsm0.east)+(0,-0.15)$);
-  \draw[carr] ($(fsm1.west)+(0,0.15)$) -- ($(bar.east)+(0,0.15)$) node[clbl, pos=0.5, above] {done};
+  \draw[carr] ($(fsm1.west)+(0,0.15)$) -- ($(bar.east)+(0,0.15)$);
+  \node[clbl, anchor=south] at (10.32,10.57) {done};
   \draw[carr] ($(bar.east)+(0,-0.15)$) -- ($(fsm1.west)+(0,-0.15)$);
-  \node[tlbl, align=center] at (9.0,9.55) {done\_stage of one cluster is\\peer\_done\_stage of the other:\\each leaves S\_BARRIER when\\the peer is there too};
 
-  % ================================================================ notes
-  \node[tlbl, anchor=north west, align=left, text width=17.2cm] at (0.3,2.6) {%
-    \textbf{Mamba phase, per timestep:} RN $\to$ M1A, M1B in\_proj ($x$, $z$) $\to$ M2 conv $\to$ M3 SiLU $\to$ M4 x\_proj
-    $\to$ M5 dt\_proj + softplus $\to$ M6 scan with M7 gate, interleaved per group $\to$ M8 out\_proj, each stage ending
-    in the barrier. Each cluster computes its 16-channel groups (even on cluster 0, odd on cluster 1) with its own
-    weights; writes to the shared region are mirrored, so the next stage reads all groups locally. M8's write-back
-    also forms the block output (FIN), with MaxPool on blocks 1 and 3; after the last timestep of block 4, GAP and
-    the FC head give the 5 logits.\\[2pt]
-    \textbf{Inception phase:} the clusters split the timesteps (both hold all weights): encoder (block 0), P1, MP3,
-    B1, BOT, B2 to B4, all on the PE lanes. The DMA loads weights between phases and is not used while the clusters
-    run.};
+  % ================================================================ stage order
+  \node[lbl, anchor=west] at (0.3,2.45) {\textbf{Mamba phase}, per $t$};
+  \foreach \t [count=\i] in {RN, in\_proj, conv, SiLU, x\_proj, dt\_proj, scan, out\_proj} {
+    \node[plain, minimum width=1.2cm, minimum height=0.45cm] (ms\i) at (2.55+\i*1.65,2.45) {\t};
+    \node[ctl, minimum width=0.1cm, minimum height=0.5cm, inner sep=0pt] at (2.55+\i*1.65+0.75,2.45) {};}
+  \foreach \i [evaluate=\i as \j using int(\i+1)] in {1,...,7} {\draw[arr] ($(ms\i.east)+(0.2,0)$) -- (ms\j.west);}
+  \node[tlbl, anchor=north] at ($(ms7.south)+(0,-0.05)$) {+ M7 gate};
+  \node[tlbl, anchor=west] at (16.7,2.45) {barrier};
+  \node[lbl, anchor=west] at (0.3,1.4) {\textbf{Inception phase}};
+  \foreach \t [count=\i] in {encoder, P1, MP3, B1, BOT, B2--B4, FIN} {
+    \node[plain, minimum width=1.2cm, minimum height=0.45cm] (is\i) at (2.55+\i*1.65,1.4) {\t};}
+  \foreach \i [evaluate=\i as \j using int(\i+1)] in {1,...,6} {\draw[arr] (is\i.east) -- (is\j.west);}
+  \node[tlbl, anchor=north west] at ($(is1.south west)+(0,-0.05)$) {block 0};
+  \node[tlbl, anchor=west] at ($(is7.east)+(0.1,0)$) {+ MaxPool, GAP, FC};
 \end{tikzpicture}
 \end{document}

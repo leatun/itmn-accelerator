@@ -4,78 +4,71 @@
 \tikzset{dma/.style={-{Stealth[length=3pt]}, line width=0.5pt, draw=inkB!70, dashed}}
 \begin{document}
 \begin{tikzpicture}[x=1cm,y=1cm]
-  % ================================================================ sides
-  \node[lbl, anchor=west] at (0.2,13.75) {\textbf{this cluster} (Mamba\_Cluster)};
-  \node[plain, minimum width=2.6cm] (dma) at (10.6,14.0) {host DMA (Mamba\_Top)\\only while idle};
-  \draw[dma, -] (dma.south) -- (10.6,5.2);
+  \node[lbl, anchor=west] at (0.2,15.6) {\textbf{Mamba\_Cluster} (this cluster)};
 
-  % ================================================================ main RAM: write arbiter and mirror queue
-  \node[mux, minimum width=3.0cm, minimum height=0.45cm] (wmx) at (6.5,11.25) {};
-  \foreach \n/\x in {core/5.4, DMA/6.1, mirror/6.9, queue/7.6} {\node[font=\fontsize{4.5}{5}\selectfont, text=inkB] at (\x,11.33) {\n};}
-  \draw[arr] (0.3,12.2) -- (5.4,12.2) -- (5.4,11.48);
-  \node[tlbl, anchor=south west] at (0.3,12.2) {core\_we, core\_wr\_addr, core\_wr\_data};
-  \draw[dma] (10.6,13.0) -- (6.1,13.0) -- (6.1,11.48);
-  \node[tlbl, anchor=south] at (8.35,13.0) {DMA write, target 0};
-  % mirror decode in Mamba_Top
-  \node[ctl] (dec) at (14.6,12.4) {mirror decode\\peer m\_we $\wedge$ region(addr)};
-  \draw[arr] (18.4,12.4) -- (dec.east);
-  \node[tlbl, anchor=south] at (17.45,12.45) {peer's write port};
-  \draw[arr] (dec.west) -- (6.9,12.4) -- (6.9,11.48);
-  \node[tlbl, anchor=south west, align=left] at (10.7,12.45) {xc\_we, xc\_wr\_addr,\\xc\_wr\_data};
-  \node[mem, minimum width=2.0cm, minimum height=0.8cm] (q) at (9.4,11.6) {mirror queue\\8 $\times$ (addr, data)};
-  \draw[arr] (9.4,12.4) -- (q.north);
-  \fill[inkB] (9.4,12.4) circle (0.035);
-  \draw[arr] (q.west) -- (7.6,11.6) -- (7.6,11.48);
-  \node[tlbl, anchor=north, align=center] at (9.4,11.15) {enqueue if blocked,\\drain when free};
-  \node[mem, minimum width=3.0cm, minimum height=0.9cm] (rm) at (6.5,9.75) {ram\_main, URAM\\12,128 $\times$ 256 bit};
-  \draw[arr] (wmx.south) -- (rm.north) node[tlbl, pos=0.45, right] {A (write)};
-  \node[tlbl, anchor=east, align=right] at (6.4,10.6) {priority: core $>$ queue\\$>$ new mirror $>$ DMA};
-  \draw[arr] (0.3,9.95) -- ($(rm.west)+(0,0.2)$);
-  \node[tlbl, anchor=south west] at (0.3,9.95) {core\_rd\_addr};
-  \draw[arr] ($(rm.west)+(0,-0.2)$) -- (0.3,9.55);
-  \node[tlbl, anchor=north west] at (0.3,9.55) {core\_rd\_data};
-  \node[tlbl, anchor=north] at (6.5,9.25) {B (read): core\_rd\_addr, or DMA read};
-  % mirror region and the stage barrier
-  \node[tlbl, anchor=north, align=center] at (14.6,11.85) {region: addr $< 32$ or $\geq 128$\\(words 32--127: per-cluster scratch)};
-  \node[ctl] (bar) at (14.6,10.0) {stage barrier: done\_stage $\leftrightarrow$\\peer\_done\_stage};
-  \draw[carr] (bar.east) -- (17.2,10.0) node[clbl, anchor=west] {both FSMs};
-  \node[tlbl, anchor=north, align=center] at (14.6,9.45) {a cluster leaves S\_BARRIER\\once the peer is there too};
-  \node[dgrp, fit={(12.75,13.0) (16.5,8.75)}] (top) {};
-  \node[tlbl, anchor=north west] at (top.south west) {in Mamba\_Top};
+  % ================================================================ main RAM write arbiter, mirror queue
+  \node[mux, minimum width=3.2cm, minimum height=0.5cm] (wmx) at (7.0,12.6) {};
+  \foreach \n/\x in {core/5.85, queue/6.65, mirror/7.4, DMA/8.15} {\node[tlbl] at (\x,12.63) {\n};}
+  \node[tlbl, anchor=north west] at (7.12,12.3) {priority: left to right};
+  \draw[arr] (0.3,13.4) -- (5.85,13.4) -- (5.85,12.85);
+  \node[tlbl, anchor=south west] at (0.3,13.45) {core\_we, core\_wr\_addr, core\_wr\_data};
+  \node[mem, minimum width=1.9cm] (q) at (9.3,13.9) {mirror queue\\8 $\times$ (addr, data)};
+  \draw[arr] (q.west) -- (6.65,13.9) -- (6.65,12.85);
+  \draw[arr] (14.0,14.6) -- (7.4,14.6) -- (7.4,12.85);
+  \draw[arr] (9.3,14.6) -- (q.north);
+  \fill[inkB] (9.3,14.6) circle (0.035);
+  \node[tlbl, anchor=south] at (10.55,14.65) {xc\_we, xc\_wr\_*};
+  \draw[dma] (11.7,13.2) -- (8.15,13.2) -- (8.15,12.85);
+  \node[tlbl, anchor=south] at (10.4,13.23) {target 0};
 
-  % ================================================================ weight RAM
-  \node[mem, minimum width=3.0cm, minimum height=1.0cm] (bw) at (6.5,7.2) {ram\_weight, BRAM\\8,192 $\times$ 256 bit};
-  \draw[arr] (0.3,7.4) -- ($(bw.west)+(0,0.2)$);
-  \node[tlbl, anchor=south west] at (0.3,7.4) {w\_rd\_addr (B), w\_rd\_addr2 (A)};
-  \draw[arr] ($(bw.west)+(0,-0.2)$) -- (0.3,7.0);
-  \node[tlbl, anchor=north west, align=left] at (0.3,7.0) {w\_rd\_data $\to W_1$\\w\_rd\_data2 $\to W_2$\\(MAC2: two words per cycle;\\scan: $A$ rows)};
-  \draw[dma] (10.6,7.2) -- (bw.east);
-  \node[tlbl, anchor=south] at (9.3,7.2) {DMA wr (target 2/4)};
-  \node[tlbl, anchor=north, align=center] at (6.5,6.65) {A: w\_rd\_addr2, or DMA write\\B: w\_rd\_addr, or DMA read};
+  % ================================================================ RAMs
+  \node[mem, minimum width=3.0cm, minimum height=0.85cm] (rm) at (7.0,11.1) {ram\_main, URAM\\12,128 $\times$ 256b};
+  \draw[arr] (wmx.south) -- (rm.north);
+  \node[mem, minimum width=3.0cm, minimum height=0.85cm] (bw) at (7.0,8.9) {ram\_weight, BRAM\\8,192 $\times$ 256b};
+  \node[mem, minimum width=3.0cm, minimum height=0.85cm] (rc) at (7.0,6.7) {ram\_const, LUTRAM\\128 $\times$ 256b};
+  \foreach \r/\a/\d in {rm/core\_rd\_addr/core\_rd\_data,
+                        bw/w\_rd\_addr(2)/{w\_rd\_data(2) $\to W_1, W_2$},
+                        rc/const\_rd\_addr/const\_rd\_data} {
+    \draw[arr] (0.3,0|-\r.north) ++(0,-0.25) -- ($(\r.west)+(0,0.18)$);
+    \node[tlbl, anchor=south west] at ($(0.3,0|-\r.north)+(0,-0.22)$) {\a};
+    \draw[arr] ($(\r.west)+(0,-0.18)$) -- ($(0.3,0|-\r.south)+(0,0.25)$);
+    \node[tlbl, anchor=north west] at ($(0.3,0|-\r.south)+(0,0.22)$) {\d};}
+  \foreach \r/\t in {bw/{target 2 / 4}, rc/const} {
+    \draw[dma] (11.7,0|-\r.east) -- (\r.east);
+    \node[tlbl, anchor=south] at ($(\r.east)+(1.0,0.03)$) {\t};}
+  \node[grp, fit={(4.85,14.45) (10.75,6.05)}] (mc) {};
+  \node[lbl, anchor=north west] at ($(mc.north west)+(0.08,-0.06)$) {\textbf{Memory\_Cluster}};
 
-  % ================================================================ const RAM
-  \node[mem, minimum width=3.0cm, minimum height=0.9cm] (rc) at (6.5,5.0) {ram\_const, LUTRAM\\128 $\times$ 256 bit};
-  \draw[arr] (0.3,5.2) -- ($(rc.west)+(0,0.2)$);
-  \node[tlbl, anchor=south west] at (0.3,5.2) {const\_rd\_addr};
-  \draw[arr] ($(rc.west)+(0,-0.2)$) -- (0.3,4.8);
-  \node[tlbl, anchor=north west, align=left] at (0.3,4.8) {const\_rd\_data: RMSNorm weight,\\conv and dt\_proj bias, $D$,\\Inception bias / scale / shift, FC bias};
-  \draw[dma] (10.6,5.2) -- ($(rc.east)+(0,0.2)$);
-  \node[tlbl, anchor=south] at (9.3,5.2) {DMA wr};
-  \node[tlbl, anchor=north] at (6.5,4.5) {B: const\_rd\_addr, or DMA read};
+  % ================================================================ host DMA
+  \node[plain] (dma) at (11.7,15.6) {host DMA};
+  \draw[dma, -] (dma.south) -- (11.7,6.7);
 
-  \node[grp, fit={(4.6,13.3) (11.2,4.1)}] (mc) {};
-  \node[lbl, anchor=south east] at (mc.south east) {\textbf{Memory\_Cluster}};
+  % ================================================================ Mamba_Top: mirror decode, stage barrier
+  \node[ctl, minimum width=1.9cm] (dec) at (14.9,14.6) {mirror decode};
+  \draw[arr] (dec.west) -- (14.0,14.6);
+  \draw[arr] (18.0,14.6) -- (dec.east);
+  \node[tlbl, anchor=south] at (17.3,14.66) {peer m\_we};
+  \node[tlbl, anchor=north] at (14.9,14.25) {addr $< 32$ or $\geq 128$};
+  \node[ctl, minimum width=1.9cm] (bar) at (14.9,12.2) {stage barrier};
+  \draw[carr] (18.5,12.35) -- ($(bar.east)+(0,0.15)$);
+  \node[clbl, anchor=south] at (17.6,12.4) {peer\_done\_stage};
+  \draw[carr] ($(bar.east)+(0,-0.15)$) -- (18.5,12.05);
+  \node[clbl, anchor=north] at (17.6,12.0) {done\_stage};
+  \draw[carr] (bar.south) -- (14.9,11.2);
+  \node[clbl, anchor=north] at (14.9,11.16) {leave S\_BARRIER};
+  \node[dgrp, fit={(12.55,15.05) (16.3,10.6)}] (top) {};
+  \node[tlbl, anchor=north west] at ($(top.south west)+(0,-0.04)$) {Mamba\_Top};
 
-  % ================================================================ notes
-  \node[tlbl, anchor=north west, align=left, text width=16.5cm] at (0.2,3.4) {%
-    Each cluster has its own Memory\_Cluster. Main-RAM writes in the mirrored region are copied into the peer's RAM
-    through its queue (8 entries: block 4 streams 8 mirrored writes per cluster back to back), so both RAMs hold the
-    shared data; words 32--127 are per-cluster scratch and stay local.\\[2pt]
-    Weights: per cluster, reloaded by the host per phase. In the Mamba phase each cluster holds the weights of its
-    own output groups (compacted); in the Inception phase both hold all of them. Two reads per cycle: port B always,
-    port A while the DMA is not writing.\\[2pt]
-    Read latency seen by the FSM (RAM output register plus the cluster's input register): main RAM and weights 3
-    cycles, const RAM 2. DMA reads share port B and return on dma\_rdata; main and const RAM are written to both
-    clusters, the weights per cluster (targets 2 and 4).};
+  % ================================================================ key
+  \node[mem, minimum width=0.4cm, minimum height=0.25cm] at (13.0,8.9) {};
+  \node[tlbl, anchor=west] at (13.3,8.9) {memory};
+  \node[ctl, minimum width=0.4cm, minimum height=0.25cm] at (13.0,8.45) {};
+  \node[tlbl, anchor=west] at (13.3,8.45) {control logic};
+  \draw[arr] (12.8,8.0) -- (13.2,8.0);
+  \node[tlbl, anchor=west] at (13.3,8.0) {data};
+  \draw[carr] (12.8,7.55) -- (13.2,7.55);
+  \node[tlbl, anchor=west] at (13.3,7.55) {control};
+  \draw[dma] (12.8,7.1) -- (13.2,7.1);
+  \node[tlbl, anchor=west] at (13.3,7.1) {host DMA (only while idle)};
 \end{tikzpicture}
 \end{document}

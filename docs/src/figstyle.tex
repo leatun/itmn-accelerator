@@ -32,10 +32,13 @@
   tlbl/.style={font=\tiny, text=inkB, align=center},
   clbl/.style={font=\tiny, text=ctlink, align=center},
   opc/.style={circle, draw=inkB, fill=white, line width=0.5pt, minimum size=0.42cm, inner sep=0pt, font=\scriptsize},
-  mux/.style={trapezium, trapezium stretches=true, trapezium angle=70, draw=inkB, fill=fillA, line width=0.5pt, minimum height=0.38cm,
+  mux/.style={trapezium, trapezium stretches body=true, trapezium angle=62, draw=inkB, fill=fillA, line width=0.5pt, minimum height=0.38cm,
               inner sep=1pt, font=\tiny, shape border rotate=180},
   regbar/.style={draw=inkB, fill=fillReg, line width=0.5pt, minimum height=0.16cm, inner sep=0pt},
 }
 % bus width mark: \bw{coordinate}{width}
 \newcommand{\bw}[2]{\draw[line width=0.4pt, draw=inkB] ($(#1)+(-0.06,-0.06)$) -- ($(#1)+(0.06,0.06)$)
   node[tlbl, anchor=west, inner sep=1pt] {#2};}
+% bus width mark on a horizontal wire, label above: \bwh{coordinate}{width}
+\newcommand{\bwh}[2]{\draw[line width=0.4pt, draw=inkB] ($(#1)+(-0.06,-0.06)$) -- ($(#1)+(0.06,0.06)$)
+  node[tlbl, anchor=south, inner sep=1pt] {#2};}
