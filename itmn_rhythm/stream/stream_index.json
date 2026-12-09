@@ -1,0 +1,113 @@
+{
+ "words": 103242,
+ "bytes": 3303744,
+ "write_headers": 110,
+ "run_headers": 11,
+ "data_words": 103121,
+ "dump_writes": 150737,
+ "ecg_input_word_offset": 1,
+ "ecg_input_words": 1000,
+ "ecg_input_layout": "word t (t = 0..999): lane l (bits 16l+15..16l) = lead l sample t, l = 0..11; lanes 12..15 zero",
+ "inc_split_bits": "PHASE[6:5]",
+ "runs": [
+  {
+   "T_MAX": 1000,
+   "DIMS": "0x00100008",
+   "MODE": "0x00031108",
+   "PHASE": "0x00080009",
+   "GAP_INV": 131,
+   "phase_words": 6978,
+   "phase_write_headers": 9
+  },
+  {
+   "T_MAX": 1000,
+   "DIMS": "0x00100008",
+   "MODE": "0x00031108",
+   "PHASE": "0x00080002",
+   "GAP_INV": 131,
+   "phase_words": 7450,
+   "phase_write_headers": 17
+  },
+  {
+   "T_MAX": 1000,
+   "DIMS": "0x00100008",
+   "MODE": "0x00031108",
+   "PHASE": "0x00080001",
+   "GAP_INV": 131,
+   "phase_words": 5840,
+   "phase_write_headers": 7
+  },
+  {
+   "T_MAX": 1000,
+   "DIMS": "0x00100008",
+   "MODE": "0x00031108",
+   "PHASE": "0x00080006",
+   "GAP_INV": 131,
+   "phase_words": 7450,
+   "phase_write_headers": 17
+  },
+  {
+   "T_MAX": 500,
+   "DIMS": "0x00100008",
+   "MODE": "0x00031108",
+   "PHASE": "0x00080001",
+   "GAP_INV": 131,
+   "phase_words": 5840,
+   "phase_write_headers": 7
+  },
+  {
+   "T_MAX": 500,
+   "DIMS": "0x00100008",
+   "MODE": "0x00031108",
+   "PHASE": "0x00080002",
+   "GAP_INV": 131,
+   "phase_words": 7450,
+   "phase_write_headers": 17
+  },
+  {
+   "T_MAX": 500,
+   "DIMS": "0x00100008",
+   "MODE": "0x00031108",
+   "PHASE": "0x00080001",
+   "GAP_INV": 131,
+   "phase_words": 5840,
+   "phase_write_headers": 7
+  },
+  {
+   "T_MAX": 500,
+   "DIMS": "0x00100008",
+   "MODE": "0x00031108",
+   "PHASE": "0x00080006",
+   "GAP_INV": 131,
+   "phase_words": 7450,
+   "phase_write_headers": 17
+  },
+  {
+   "T_MAX": 250,
+   "DIMS": "0x00200010",
+   "MODE": "0x00031110",
+   "PHASE": "0x00080021",
+   "GAP_INV": 131,
+   "phase_words": 11283,
+   "phase_write_headers": 2
+  },
+  {
+   "T_MAX": 250,
+   "DIMS": "0x00200010",
+   "MODE": "0x00031110",
+   "PHASE": "0x00080041",
+   "GAP_INV": 131,
+   "phase_words": 9986,
+   "phase_write_headers": 1
+  },
+  {
+   "T_MAX": 250,
+   "DIMS": "0x00200010",
+   "MODE": "0x00031110",
+   "PHASE": "0x00080012",
+   "GAP_INV": 131,
+   "phase_words": 27675,
+   "phase_write_headers": 9
+  }
+ ]
+}

@@ -28,6 +28,13 @@ Comparison with other Mamba accelerators, FPGA ECG classifiers and the same mode
 | `results/` | measured cycles, post-route resources and reports (`route_kv260/`), comparison with other designs |
 | `docs/` | block diagrams of `itmn_e2e`: datapath, PE, PE cluster, memory system |
 
+## Rhythm model and thesis
+
+| Folder | What it is |
+|---|---|
+| `itmn_rhythm/` | board kit for the rhythm core (PTB-XL rhythm, 12 labels, d_model 128, 1,625,996 parameters): core RTL and tables, the DMA command stream of one inference (103,242 words, 11 RUN headers) with its generator and checker, the 2,098-record test set with expected logits, and a reference PYNQ loop. Core simulation: 22,884,921 cycles (91.5 ms at 250 MHz), bit-exact; post-route OOC at 250 MHz with 54,642 LUT, 122 BRAM, 56 URAM, 76 DSP. Board work list: `itmn_rhythm/README_VAN.md` |
+| `thesis/` | thesis sources (`src/*.md`, Vietnamese), figures and the built `.docx` (`python build_docx.py`) |
+
 ## Architecture in one paragraph
 
 Two identical clusters, each a controller (`src/Mamba_Cluster.v`), a 16-lane PE array with a scan state RAM
