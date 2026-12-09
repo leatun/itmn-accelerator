@@ -2,25 +2,105 @@
 \documentclass[tikz,border=4pt]{standalone}
 \input{figstyle}
 \tikzset{dma/.style={-{Stealth[length=3pt]}, line width=0.5pt, draw=inkB!70, dashed},
-         mm/.style={mem, minimum width=1.4cm, minimum height=0.85cm, font=\tiny, inner sep=1pt}}
-% \clusterbody{suffix}{outer column x}{inner column x}{centre x}
-\newcommand{\clusterbody}[4]{
-  \node[ctl, minimum width=2.8cm] (fsm#1) at (#3,10.4) {controller FSM};
-  \node[ctl, minimum width=2.6cm] (opr#1) at (#2,9.0) {operand registers};
-  \node[plain, minimum width=2.6cm] (lut#1) at (#3,9.0) {LUT\_Bank\\nonlinear tables};
-  \node[pe, minimum width=2.6cm, minimum height=1.2cm] (mcl#1) at (#2,7.45) {M\_Cluster\\16 PE lanes, 32 DSP\\state RAM};
-  \node[plain, minimum width=2.6cm] (red#1) at (#3,7.45) {Reduce16Wide\\$\Sigma C h$, RN $\Sigma x^2$};
-  \node[plain, minimum width=2.6cm] (hn#1) at (#2,5.8) {$h_\mathrm{new}$\\$\to$ state RAM};
-  \node[row, minimum width=2.6cm] (ys#1) at (#3,5.8) {$y_\mathrm{ssm}$, $+ D u$};
-  \node[plain, minimum width=5.4cm] (wb#1) at (#4,4.35) {write-back, FIN, MaxPool, GAP};
-  \draw[carr] (fsm#1) -| ($(opr#1.north)!0.45!(fsm#1.south |- opr#1.north)$);
-  \draw[carr] (fsm#1) -- (lut#1);
-  \draw[arr] (opr#1) -- (mcl#1);
-  \draw[arr] (lut#1) -- (opr#1);
-  \draw[arr] (mcl#1) -- (red#1);
-  \draw[arr] (mcl#1) -- (hn#1) node[tlbl, pos=0.5, right=1pt] {out, out2};
-  \draw[arr] (red#1) -- (ys#1);
-  \draw[arr] (ys#1) -- (ys#1 |- wb#1.north) node[tlbl, pos=0.5, right=1pt] {M7 gate};
+         mm/.style={mem, minimum width=1.4cm, minimum height=0.85cm, font=\tiny, inner sep=1pt},
+         sarr/.style={-{Stealth[length=2pt]}, line width=0.45pt, draw=inkB},
+         wire/.style={line width=0.45pt, draw=inkB},
+         dsp/.style={opc, fill=fillPE, minimum size=0.21cm, font=\fontsize{5}{5}\selectfont},
+         fadd/.style={opc, minimum size=0.21cm, font=\fontsize{5}{5}\selectfont},
+         unit/.style={opc, minimum size=0.4cm, font=\fontsize{5}{5}\selectfont},
+         omux/.style={mux, minimum width=0.5cm, minimum height=0.3cm}}
+\newcommand{\jn}[1]{\fill[inkB] (#1) circle (0.035);}
+% one PE lane: two DSP multipliers, the fabric adder, the accumulator register
+\newcommand{\lane}[1]{
+  \draw[fill=white, draw=inkB, line width=0.4pt, rounded corners=1pt] (#1-0.25,6.9) rectangle (#1+0.25,7.82);
+  \node[dsp] (da) at (#1-0.11,7.6) {$\times$};
+  \node[dsp] (db) at (#1+0.11,7.6) {$\times$};
+  \node[fadd] (dc) at (#1,7.27) {$+$};
+  \draw[wire] (da.south) -- (dc.north west) (db.south) -- (dc.north east);
+  \draw[wire] (dc.south) -- (#1,7.06);
+  \node[regbar, minimum width=0.38cm] at (#1,7.02) {};}
+% \clusterbody{suffix}{anchor of text placed to the local right}{anchor of text placed to the local left}
+% Drawn in local coordinates of cluster 0; cluster 1 is the same body mirrored.
+\newcommand{\clusterbody}[3]{
+  % ---------------------------------------------------- control
+  \node[ctl, minimum width=2.8cm] (fsm#1) at (5.25,10.4) {controller FSM};
+  % ---------------------------------------------------- reads and operand muxes
+  \draw[wire, line width=0.9pt] (1.75,12.93) -- (1.75,10.15);
+  \draw[wire, line width=0.9pt] (0.65,10.15) -- (2.75,10.15);
+  \draw[wire] (6.45,9.95) -- (0.85,9.95);
+  \foreach \x in {0.75,1.45,2.15,2.85} {
+    \node[omux] at (\x,9.6) {};
+    \draw[sarr] (\x-0.1,10.15) -- (\x-0.1,9.76);
+    \draw[sarr] (\x+0.1,9.95) -- (\x+0.1,9.76);
+    \draw[sarr] (\x,9.45) -- (\x,9.29);
+    \node[regbar, minimum width=0.46cm] at (\x,9.2) {};
+    \draw[arr] (\x,9.12) -- (\x,8.1);}
+  \foreach \x/\n in {0.75/W_1, 1.45/H, 2.15/W_2, 2.85/X} {\node[tlbl, fill=fillA, inner sep=0.6pt] at (\x,8.62) {$\n$};}
+  \jn{1.75,10.15} \jn{1.35,10.15} \jn{2.05,10.15} \jn{1.55,9.95} \jn{2.25,9.95} \jn{2.95,9.95} \jn{4.85,9.95}
+  \node[tlbl, anchor=north] at (5.75,9.91) {$y$, LUT out};
+  \draw[carr] (3.85,10.45) -- (3.3,10.45) -- (3.3,9.6) -- (3.09,9.6);
+  \node[clbl, anchor=south] at (3.57,10.46) {sel};
+  % ---------------------------------------------------- PE array
+  \draw[fill=fillPE, draw=inkB, line width=0.5pt, rounded corners=2pt] (0.4,6.8) rectangle (3.1,8.1);
+  \node[tlbl] at (1.75,7.96) {16 PE lanes, 32 DSP};
+  \lane{0.8} \lane{1.4} \lane{2.7}
+  \node[lbl] at (2.05,7.35) {$\cdots$};
+  \draw[carr] (4.1,10.25) -- (4.1,8.0) -- (3.12,8.0);
+  \node[clbl, anchor=south] at (3.62,8.0) {mode};
+  % ---------------------------------------------------- state RAM
+  \node[mem, minimum width=1.7cm, minimum height=0.42cm, font=\tiny] (st#1) at (1.75,6.05) {state RAM (URAM)};
+  \draw[sarr] (1.3,6.8) -- (1.3,6.27);
+  \draw[sarr] (2.25,6.27) -- (2.25,6.8);
+  \node[tlbl, anchor=#2] at (1.33,6.55) {$h_\mathrm{new}$};
+  \node[tlbl, anchor=#2] at (2.28,6.55) {$h$};
+  % ---------------------------------------------------- LUT bank, fed by the PE outputs
+  \draw[fill=white, draw=inkB, line width=0.5pt] (4.6,8.72) rectangle (5.1,9.28);
+  \draw[wire, line width=0.3pt] (4.6,8.86) -- (5.1,8.86) (4.6,9.0) -- (5.1,9.0) (4.6,9.14) -- (5.1,9.14);
+  \node[tlbl, anchor=#2, align=left] at (5.18,9.0) {LUT bank\\exp, SiLU\\softplus\\rsqrt};
+  \draw[arr] (3.1,7.2) -- (4.3,7.2) -- (4.3,9.0) -- (4.6,9.0);
+  \draw[wire] (4.85,9.28) -- (4.85,9.95);
+  % ---------------------------------------------------- adder tree and y
+  \draw[wire] (3.1,7.7) -- (5.85,7.7);
+  \draw[line width=0.4pt, draw=inkB] (3.69,7.64) -- (3.81,7.76);
+  \node[tlbl, anchor=north, inner sep=1pt] at (3.75,7.6) {$16{\times}40$b};
+  \node[fadd, minimum size=0.34cm] (t1) at (4.75,7.3) {$+$};
+  \node[fadd, minimum size=0.34cm] (t2) at (5.75,7.3) {$+$};
+  \node[fadd, minimum size=0.34cm] (t3) at (5.25,6.8) {$+$};
+  \foreach \x in {4.66,4.84,5.66,5.84} {\draw[sarr] (\x,7.7) -- (\x,7.45);}
+  \draw[sarr] (t1) -- (t3); \draw[sarr] (t2) -- (t3);
+  \draw[sarr] (t3.south) -- (5.25,6.5);
+  \node[regbar, minimum width=0.55cm] at (5.25,6.42) {};
+  \node[tlbl, anchor=#3] at (4.5,6.85) {adder tree};
+  \node[tlbl, anchor=#3] at (4.9,6.42) {$\Sigma Ch$, $\Sigma x^2$};
+  \node[fadd, minimum size=0.36cm, fill=fillRow] (ya#1) at (5.25,5.85) {$+$};
+  \draw[sarr] (5.25,6.34) -- (5.25,6.03);
+  \draw[sarr] (4.55,5.85) -- (5.07,5.85);
+  \node[tlbl, anchor=#3] at (4.55,5.85) {$D u$};
+  \draw[wire] (5.43,5.85) -- (6.45,5.85) -- (6.45,9.95);
+  \node[tlbl, anchor=south] at (5.95,5.87) {$y$};
+  % ---------------------------------------------------- write-back
+  \draw[wire] (0.4,7.45) -- (0.15,7.45) -- (0.15,5.35) -- (3.15,5.35);
+  \node[tlbl, anchor=#2] at (0.2,6.55) {out, out2};
+  \node[unit] (fin#1) at (1.45,4.9) {$+$};
+  \node[unit] (mxp#1) at (2.3,4.9) {max};
+  \node[unit] (gap#1) at (3.15,4.9) {$\Sigma$};
+  \foreach \x/\n in {1.45/FIN, 2.3/MaxPool, 3.15/GAP} {
+    \draw[sarr] (\x,5.35) -- (\x,5.1);
+    \node[tlbl, anchor=south] at (\x,5.37) {\n};
+    \draw[sarr] (\x,4.7) -- (\x,4.56);}
+  \draw[sarr] (0.7,5.35) -- (0.7,4.56);
+  \jn{0.7,5.35} \jn{1.45,5.35} \jn{2.3,5.35}
+  \node[mux, minimum width=3.3cm, minimum height=0.32cm] at (1.9,4.4) {};
+  \draw[carr] (4.0,4.4) -- (3.52,4.4);
+  \node[clbl, anchor=south] at (3.8,4.42) {sel};
+  \draw[sarr] (1.9,4.24) -- (1.9,4.06);
+  \node[regbar, minimum width=0.9cm] at (1.9,3.98) {};
+  % ---------------------------------------------------- memory ports
+  \draw[arr] (2.35,3.98) -- (7.25,3.98) -- (7.25,12.6) -- (4.75,12.6) -- (4.75,12.93);
+  \draw[carr] (4.6,10.55) -- (4.6,12.93);
+  \node[tlbl, anchor=#2] at (1.85,12.3) {4 $\times$ 256b reads};
+  \node[clbl, anchor=#3] at (4.55,11.6) {addr};
+  \node[tlbl, anchor=north] at (6.0,12.55) {m\_wr};
 }
 \begin{document}
 \begin{tikzpicture}[x=1cm,y=1cm]
@@ -45,28 +125,12 @@
   \node[lbl, anchor=south east] at (mem1.north east) {\textbf{Memory\_Cluster 1}};
 
   % ================================================================ clusters
-  \clusterbody{0}{1.75}{5.25}{3.5}
-  \clusterbody{1}{16.25}{12.75}{14.5}
+  \begin{scope} \clusterbody{0}{west}{east} \end{scope}
+  \begin{scope}[xshift=18cm, xscale=-1] \clusterbody{1}{east}{west} \end{scope}
   \node[dgrp, fit={(-0.05,11.05) (6.75,3.55)}] (cl0) {};
   \node[dgrp, fit={(11.25,11.05) (18.05,3.55)}] (cl1) {};
   \node[lbl, anchor=north west] at ($(cl0.south west)+(0,-0.04)$) {\textbf{Cluster 0}: even groups, even $t$};
   \node[lbl, anchor=north east] at ($(cl1.south east)+(0,-0.04)$) {\textbf{Cluster 1}: odd groups, odd $t$};
-
-  % reads, addresses, own writes
-  \foreach \s/\xo/\xa in {0/1.75/4.6, 1/16.25/13.4} {
-    \draw[arr, line width=0.9pt] (\xo,12.93) -- (opr\s.north);
-    \draw[carr] (\xa,10.78) -- (\xa,12.93);}
-  \draw[arr] (wb0.east) -- (7.25,4.35) -- (7.25,12.6) -- (4.75,12.6) -- (4.75,12.93);
-  \draw[arr] (wb1.west) -- (10.75,4.35) -- (10.75,12.6) -- (13.25,12.6) -- (13.25,12.93);
-  \node[tlbl, anchor=west] at (1.85,12.3) {4 $\times$ 256b reads};
-  \node[tlbl, anchor=east] at (16.15,12.3) {4 $\times$ 256b reads};
-  \node[clbl, anchor=east] at (4.55,11.6) {addr};
-  \node[clbl, anchor=west] at (13.45,11.6) {addr};
-  \node[tlbl, anchor=north] at (6.0,12.55) {m\_wr};
-  \node[tlbl, anchor=north] at (12.0,12.55) {m\_wr};
-  % PE results into the write-back
-  \draw[arr] (mcl0.west) -- ++(-0.25,0) |- (wb0.west);
-  \draw[arr] (mcl1.east) -- ++(0.25,0) |- (wb1.east);
 
   % ================================================================ mirrored writes
   \node[ctl, minimum width=2.1cm] (d0) at (9.0,12.2) {mirror c0 $\to$ mem 1};
@@ -80,12 +144,12 @@
 
   % ================================================================ barrier
   \node[ctl, minimum width=2.0cm] (bar) at (9.0,10.4) {barrier};
-  \draw[carr] ($(fsm0.east)+(0,0.15)$) -- ($(bar.west)+(0,0.15)$);
-  \node[clbl, anchor=south] at (7.68,10.57) {done};
-  \draw[carr] ($(bar.west)+(0,-0.15)$) -- ($(fsm0.east)+(0,-0.15)$);
-  \draw[carr] ($(fsm1.west)+(0,0.15)$) -- ($(bar.east)+(0,0.15)$);
-  \node[clbl, anchor=south] at (10.32,10.57) {done};
-  \draw[carr] ($(bar.east)+(0,-0.15)$) -- ($(fsm1.west)+(0,-0.15)$);
+  \draw[carr] ($(fsm0.east)+(0,0.08)$) -- ($(bar.west)+(0,0.08)$);
+  \node[clbl, anchor=south] at (7.68,10.5) {done};
+  \draw[carr] ($(bar.west)+(0,-0.08)$) -- ($(fsm0.east)+(0,-0.08)$);
+  \draw[carr] ($(fsm1.west)+(0,0.08)$) -- ($(bar.east)+(0,0.08)$);
+  \node[clbl, anchor=south] at (10.32,10.5) {done};
+  \draw[carr] ($(bar.east)+(0,-0.08)$) -- ($(fsm1.west)+(0,-0.08)$);
 
   % ================================================================ stage order
   \node[lbl, anchor=west] at (0.3,2.45) {\textbf{Mamba phase}, per $t$};
@@ -101,5 +165,19 @@
   \foreach \i [evaluate=\i as \j using int(\i+1)] in {1,...,6} {\draw[arr] (is\i.east) -- (is\j.west);}
   \node[tlbl, anchor=north west] at ($(is1.south west)+(0,-0.05)$) {block 0};
   \node[tlbl, anchor=west] at ($(is7.east)+(0.1,0)$) {+ MaxPool, GAP, FC};
+
+  % ================================================================ key
+  \node[dsp, minimum size=0.28cm] at (4.0,0.35) {$\times$};
+  \node[tlbl, anchor=west] at (4.2,0.35) {DSP48E2};
+  \node[fadd, minimum size=0.28cm] at (5.7,0.35) {$+$};
+  \node[tlbl, anchor=west] at (5.9,0.35) {fabric adder};
+  \node[regbar, minimum width=0.35cm] at (7.6,0.35) {};
+  \node[tlbl, anchor=west] at (7.85,0.35) {register};
+  \node[mux, minimum width=0.45cm, minimum height=0.26cm] at (9.3,0.35) {};
+  \node[tlbl, anchor=west] at (9.6,0.35) {multiplexer};
+  \node[mem, minimum width=0.35cm, minimum height=0.26cm] at (11.25,0.35) {};
+  \node[tlbl, anchor=west] at (11.5,0.35) {memory};
+  \draw[carr] (12.7,0.35) -- (13.1,0.35);
+  \node[tlbl, anchor=west] at (13.15,0.35) {control};
 \end{tikzpicture}
 \end{document}
